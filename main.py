@@ -1,3 +1,4 @@
+from email import message
 import os
 import argparse
 from dotenv import load_dotenv
@@ -19,18 +20,17 @@ client = OpenAI(
 
 
 def main():
+    
     parser = argparse.ArgumentParser(description="Chatbot")
     parser.add_argument("user_prompt", type=str, help="User prompt")
     args = parser.parse_args()
     user_prompt = args.user_prompt
+    messages = [
+        {"role": "user", "content": args.user_prompt},
+    ]
     response = client.chat.completions.create(
         model="openrouter/free",
-        messages=[
-            {
-                "role": "user",
-                "content": user_prompt
-            }
-        ],
+        messages=messages
     )
     
     if response.usage is None:
