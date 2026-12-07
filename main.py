@@ -5,6 +5,8 @@ from email import message
 from dotenv import load_dotenv
 from openai import OpenAI
 
+from prompts import system_prompt
+
 load_dotenv()
 api_key = os.environ.get("OPENROUTER_API_KEY")
 if api_key is None:
@@ -24,6 +26,7 @@ def main():
     args = parser.parse_args()
     user_prompt = args.user_prompt
     messages = [
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_prompt},
     ]
     response = client.chat.completions.create(
