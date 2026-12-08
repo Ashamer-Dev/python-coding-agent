@@ -1,5 +1,22 @@
 import os
 
+schema_get_files_info = {
+    "type": "function",
+    "function": {
+        "name": "get_files_info",
+        "description": "Lists files in a specified directory relative to the working directory, providing file size and directory status",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "directory": {
+                    "type": "string",
+                    "description": "Directory path to list files from, relative to the working directory (default is the working directory itself)",
+                },
+            },
+        },
+    },
+}
+
 
 def get_files_info(working_directory: str, directory: str = ".") -> str:
     try:
@@ -17,17 +34,13 @@ def get_files_info(working_directory: str, directory: str = ".") -> str:
             return f'Error: "{directory}" is not a directory'
         dir_contents = os.listdir(target_dir)
 
-       
-        
         file_descriptions = []
-        
+
         for file in dir_contents:
-            
             file_path = os.path.join(target_dir, file)
-            file_descriptions.append(f"- {file}: file_size={os.path.getsize(file_path)} bytes, is_dir={os.path.isdir(file_path)}")
+            file_descriptions.append(
+                f"- {file}: file_size={os.path.getsize(file_path)} bytes, is_dir={os.path.isdir(file_path)}"
+            )
         return "\n".join(file_descriptions)
     except Exception as e:
         return f"Error: {e}"
-
-   
-    
