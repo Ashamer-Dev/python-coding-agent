@@ -1,14 +1,12 @@
 import argparse
 import os
-import json
-from email import message
+import sys
 
 from dotenv import load_dotenv
 from openai import OpenAI
 
+from call_function import available_functions, call_function
 from prompts import system_prompt
-
-from call_function import available_functions
 
 load_dotenv()
 api_key = os.environ.get("OPENROUTER_API_KEY")
@@ -32,26 +30,41 @@ def main():
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_prompt},
     ]
-    response = client.chat.completions.create(
-        model="openrouter/free", messages=messages, tools=available_functions
-    )
-
-    if response.usage is None:
-        raise RuntimeError("No usage data in response - API request may have failed")
-
-    message = response.choices[0].message
-
     if args.verbose:
         print(f"User prompt: {user_prompt}")
-        print(f"Prompt tokens: {response.usage.prompt_tokens}")
-        print(f"Response tokens: {response.usage.completion_tokens}")
-    
-    if message.tool_calls:
-        for tool_call in message.tool_calls:
-            function_args = json.loads(tool_call.function.arguments or "{}")
-            print(f"Calling function: {tool_call.function.name}({function_args})")
+    for _ in range(20):
+        response = client.chat.completions.create(
+            model="openrouter/free", messages=messages, tools=available_functions
+        )
+
+        if response.usage is None:
+            raise RuntimeError(
+                "No usage data in response - API request may have failed"
+            )
+
+        message = response.choices[0].message
+        messages.append(message)
+
+        if args.verbose:
+            print(f"Prompt tokens: {response.usage.prompt_tokens}")
+            print(f"Response tokens: {response.usage.completion_tokens}")
+
+        if message.tool_calls:
+            for tool_call in message.tool_calls:
+                result_message = call_function(tool_call, args.verbose)
+                if not result_message["content"]:
+                    raise RuntimeError(
+                        f"{tool_call.function.name} returned empty result"
+                    )
+                messages.append(result_message)
+                if args.verbose:
+                    print(f"-> {result_message['content']}")
+        else:
+            print(f"Final response:\n{message.content}")
+            break
     else:
-        print(f"Response: \n{message.content}")
+        print("agent did not respond after 20 iterations")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
